@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('patient.list_patients') }}">患者管理</a></li>
+<li class="breadcrumb-item active">患者列表</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">患者列表</span>
+        <div class="d-flex gap-2">
+            <form method="GET" action="{{ url_for('patient.list_patients') }}" class="d-flex gap-2">
+                <div class="input-group" style="width: 300px;">
+                    <input type="text" class="form-control" name="search" placeholder="搜索患者（姓名、病历号、身份证号）" value="{{ search }}">
+                    <button class="btn btn-outline-primary" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+            <a href="{{ url_for('patient.add_patient') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>新增患者
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if patients %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>病历号</th>
+                        <th>姓名</th>
+                        <th>性别</th>
+                        <th>年龄</th>
+                        <th>电话</th>
+                        <th>医保类型</th>
+                        <th>患者等级</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('patient.view_patient', patient_id=patient.id) }}" class="text-decoration-none fw-bold">
+                                {{ patient.medical_record_number }}
+                            </a>
+                        </td>
+                        <td>{{ patient.name }}</td>
+                        <td>{{ patient.gender }}</td>
+                        <td>{{ patient.calculate_age() }}岁</td>
+                        <td>{{ patient.phone or '-' }}</td>
+                        <td>
+                            {% if patient.insurance_type %}
+                            <span class="badge bg-info">{{ patient.insurance_type }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if patient.patient_level == 'VIP' %}
+                            <span class="badge bg-warning">VIP</span>
+                            {% elif patient.patient_level == '急诊' %}
+                            <span class="badge bg-danger">急诊</span>
+                            {% else %}
+                            <span class="badge bg-secondary">普通</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ patient.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('patient.view_patient', patient_id=patient.id) }}" class="btn btn-outline-info" title="查看">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('patient.edit_patient', patient_id=patient.id) }}" class="btn btn-outline-primary" title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{{ url_for('registration.add_registration') }}?patient_id={{ patient.id }}" class="btn btn-outline-success" title="挂号">
+                                    <i class="bi bi-clipboard-check"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('patient.list_patients', page=pagination.prev_num, search=search) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('patient.list_patients', page=page_num, search=search) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('patient.list_patients', page=pagination.next_num, search=search) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox display-4 text-muted mb-3"></i>
+            <p class="text-muted mb-0">暂无患者数据</p>
+            <a href="{{ url_for('patient.add_patient') }}" class="btn btn-primary mt-3">
+                <i class="bi bi-plus-lg me-1"></i>添加第一个患者
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

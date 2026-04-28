@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">管理后台</a></li>
+<li class="breadcrumb-item active">用户管理</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">用户管理</span>
+        <a href="{{ url_for('admin.add_user') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>新增用户
+        </a>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>科室</th>
+                        <th>状态</th>
+                        <th>最后登录</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.full_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'primary' if user.role.name == '管理员' else 'info' if user.role.name == '医生' else 'secondary' }}">
+                                {{ user.role.name if user.role else '-' }}
+                            </span>
+                        </td>
+                        <td>{{ user.department.name if user.department else '-' }}</td>
+                        <td>
+                            {% if user.is_active %}
+                            <span class="badge bg-success">启用</span>
+                            {% else %}
+                            <span class="badge bg-danger">禁用</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-people display-4 text-muted mb-3"></i>
+            <p class="text-muted mb-0">暂无用户数据</p>
+            <a href="{{ url_for('admin.add_user') }}" class="btn btn-primary mt-3">
+                <i class="bi bi-plus-lg me-1"></i>添加第一个用户
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
