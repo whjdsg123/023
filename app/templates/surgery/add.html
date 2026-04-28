@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('surgery.list_schedules') }}">手术排班</a></li>
+<li class="breadcrumb-item active">新增排班</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-calendar-plus me-2"></i>新增手术排班
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('surgery.add_schedule') }}" id="surgeryForm">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="text-muted mb-3 border-bottom pb-2">基本信息</h5>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">患者 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="patient_id" id="patientSelect" required>
+                            <option value="">请选择患者</option>
+                            {% for patient in patients %}
+                            <option value="{{ patient.id }}" data-level="{{ patient.patient_level }}">
+                                {{ patient.name }} ({{ patient.medical_record_number }}) - {{ patient.patient_level }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-muted" id="patientLevelInfo"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">手术名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="surgery_name" placeholder="请输入手术名称" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">手术类型</label>
+                        <select class="form-select" name="surgery_type">
+                            <option value="">请选择</option>
+                            {% for type in surgery_types %}
+                            <option value="{{ type }}">{{ type }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">紧急程度</label>
+                            <select class="form-select" name="emergency_level" id="emergencyLevel">
+                                {% for level in emergency_levels %}
+                                <option value="{{ level }}">{{ level }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">麻醉方式</label>
+                            <select class="form-select" name="anesthesia_type">
+                                <option value="">请选择</option>
+                                {% for type in anesthesia_types %}
+                                <option value="{{ type }}">{{ type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <h5 class="text-muted mb-3 border-bottom pb-2">时间与地点</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手术日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="scheduled_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">开始时间 <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" name="start_time" value="08:00" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">预计时长（分钟）</label>
+                            <input type="number" class="form-control" name="estimated_duration_minutes" value="60" min="15" step="15">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手术室 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="operating_room" required>
+                                <option value="">请选择手术室</option>
+                                {% for room in operating_rooms %}
+                                <option value="{{ room }}">{{ room }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">主刀医生</label>
+                        <select class="form-select" name="surgeon_id">
+                            <option value="">请选择</option>
+                            {% for doctor in doctors %}
+                            <option value="{{ doctor.id }}">{{ doctor.full_name }} - {{ doctor.department.name if doctor.department else '' }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">麻醉医生</label>
+                        <select class="form-select" name="anesthesiologist_id">
+                            <option value="">请选择</option>
+                            {% for doc in anesthesiologists %}
+                            <option value="{{ doc.id }}">{{ doc.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-12">
+                    <h5 class="text-muted mb-3 border-bottom pb-2">术前准备与用血</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">术前诊断</label>
+                            <textarea class="form-control" name="diagnosis" rows="2" placeholder="请输入术前诊断"></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手术指征</label>
+                            <textarea class="form-control" name="indication" rows="2" placeholder="请输入手术指征"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">术前准备</label>
+                            <textarea class="form-control" name="pre_op_preparation" rows="2" placeholder="请输入术前准备要求"></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">特殊要求</label>
+                            <textarea class="form-control" name="special_requirements" rows="2" placeholder="请输入特殊要求"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">用血类型</label>
+                            <select class="form-select" name="blood_type_required">
+                                <option value="">无需用血</option>
+                                <option value="A">A型</option>
+                                <option value="B">B型</option>
+                                <option value="AB">AB型</option>
+                                <option value="O">O型</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">用血量（单位）</label>
+                            <input type="number" class="form-control" name="blood_units_required" value="0" min="0">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="notes" rows="2" placeholder="其他备注信息"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="alert alert-info" id="priorityAlert" style="display: none;">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <span id="priorityMessage"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12 text-end">
+                    <a href="{{ url_for('surgery.list_schedules') }}" class="btn btn-secondary me-2">
+                        <i class="bi bi-x-lg me-1"></i>取消
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>提交排班
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    var today = new Date().toISOString().split('T')[0];
+    $('input[name="scheduled_date"]').attr('min', today);
+    $('input[name="scheduled_date"]').val(today);
+    
+    $('#patientSelect').on('change', function() {
+        var selectedOption = $(this).find('option:selected');
+        var patientLevel = selectedOption.data('level');
+        
+        if (patientLevel) {
+            var levelText = '';
+            var levelColor = '';
+            
+            if (patientLevel === 'VIP') {
+                levelText = 'VIP患者，享有高优先级预约权';
+                levelColor = 'warning';
+            } else if (patientLevel === '急诊') {
+                levelText = '急诊患者，将优先安排手术';
+                levelColor = 'danger';
+            } else {
+                levelText = '普通患者';
+                levelColor = 'secondary';
+            }
+            
+            $('#patientLevelInfo').html('<span class="badge bg-' + levelColor + '">' + patientLevel + '</span> ' + levelText);
+            
+            if (patientLevel === 'VIP' || patientLevel === '急诊') {
+                $('#priorityAlert').show();
+                $('#priorityMessage').text('该患者为' + patientLevel + '级别，系统将优先安排手术室，必要时可调整低优先级患者的手术时间。');
+                $('#priorityAlert').removeClass('alert-info alert-warning alert-danger').addClass('alert-' + (patientLevel === '急诊' ? 'danger' : 'warning'));
+            } else {
+                $('#priorityAlert').hide();
+            }
+        } else {
+            $('#patientLevelInfo').empty();
+            $('#priorityAlert').hide();
+        }
+    });
+    
+    $('#emergencyLevel').on('change', function() {
+        if ($(this).val() === '急诊') {
+            $('#priorityAlert').show();
+            $('#priorityAlert').removeClass('alert-info alert-warning').addClass('alert-danger');
+            $('#priorityMessage').text('急诊手术将享有最高优先级，系统将优先安排手术室。');
+        }
+    });
+});
+</script>
+{% endblock %}

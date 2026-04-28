@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 医院临床管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card blue">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white-50 mb-1">今日挂号</h6>
+                    <h2 class="mb-0">{{ today_registrations }}</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-person-plus"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card green">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white-50 mb-1">待处理就诊</h6>
+                    <h2 class="mb-0">{{ pending_consultations }}</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-stethoscope"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card orange">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white-50 mb-1">活跃患者</h6>
+                    <h2 class="mb-0">{{ total_patients }}</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white-50 mb-1">待办事项</h6>
+                    <h2 class="mb-0">{{ todos|length }}</h2>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-check2-square"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>快捷操作</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <a href="{{ url_for('patient.add_patient') }}" class="text-decoration-none">
+                            <div class="card border-primary border-2 text-center p-4 h-100">
+                                <i class="bi bi-person-plus display-4 text-primary mb-2"></i>
+                                <h6 class="mb-0">新增患者</h6>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('registration.add_registration') }}" class="text-decoration-none">
+                            <div class="card border-success border-2 text-center p-4 h-100">
+                                <i class="bi bi-clipboard-check display-4 text-success mb-2"></i>
+                                <h6 class="mb-0">患者挂号</h6>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('registration.today_registrations') }}" class="text-decoration-none">
+                            <div class="card border-info border-2 text-center p-4 h-100">
+                                <i class="bi bi-calendar3 display-4 text-info mb-2"></i>
+                                <h6 class="mb-0">今日挂号</h6>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('examination.add_examination') }}" class="text-decoration-none">
+                            <div class="card border-warning border-2 text-center p-4 h-100">
+                                <i class="bi bi-clipboard2-pulse display-4 text-warning mb-2"></i>
+                                <h6 class="mb-0">申请检查</h6>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('equipment.add_appointment') }}" class="text-decoration-none">
+                            <div class="card border-secondary border-2 text-center p-4 h-100">
+                                <i class="bi bi-calendar-plus display-4 text-secondary mb-2"></i>
+                                <h6 class="mb-0">设备预约</h6>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('research.add_achievement') }}" class="text-decoration-none">
+                            <div class="card border-dark border-2 text-center p-4 h-100">
+                                <i class="bi bi-journal-medical display-4 text-dark mb-2"></i>
+                                <h6 class="mb-0">提交科研</h6>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>最新消息</span>
+                <a href="{{ url_for('notification.list_notifications') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notification in notifications %}
+                    <a href="{{ url_for('notification.view_notification', notification_id=notification.id) }}" class="list-group-item list-group-item-action {% if not notification.is_read %}bg-light{% endif %}">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                {% if not notification.is_read %}
+                                <span class="badge bg-primary me-2">新</span>
+                                {% endif %}
+                                {{ notification.title }}
+                            </h6>
+                            <small class="text-muted">{{ notification.created_at.strftime('%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted small text-truncate">{{ notification.content }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox display-4 mb-3"></i>
+                    <p class="mb-0">暂无消息</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>待办事项</span>
+                <a href="{{ url_for('notification.list_todos') }}" class="btn btn-sm btn-link">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if todos %}
+                <div class="list-group list-group-flush">
+                    {% for todo in todos %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="todo-{{ todo.id }}" 
+                                    onchange="window.location='{{ url_for("notification.complete_todo", todo_id=todo.id) }}'">
+                                <label class="form-check-label {% if todo.priority == '高' %}text-danger{% elif todo.priority == '低' %}text-success{% endif %}" for="todo-{{ todo.id }}">
+                                    {% if todo.priority == '高' %}
+                                    <span class="badge bg-danger me-1">高优</span>
+                                    {% elif todo.priority == '低' %}
+                                    <span class="badge bg-success me-1">低优</span>
+                                    {% endif %}
+                                    {{ todo.title }}
+                                </label>
+                            </div>
+                            {% if todo.due_date %}
+                            <small class="text-muted">{{ todo.due_date.strftime('%m-%d') }}</small>
+                            {% endif %}
+                        </div>
+                        {% if todo.description %}
+                        <p class="mb-0 text-muted small mt-1 ms-4">{{ todo.description|truncate(50) }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-check-circle display-4 mb-3"></i>
+                    <p class="mb-0">暂无待办事项</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <span>快速搜索</span>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('patient.search_patients') }}" method="POST" class="mb-4">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" name="search" placeholder="搜索患者（姓名、病历号、身份证号）" required>
+                        <button class="btn btn-primary" type="submit">搜索</button>
+                    </div>
+                </form>
+                
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center py-3">
+                                <h5 class="text-muted mb-0">挂号管理</h5>
+                                <p class="text-primary mb-0"><a href="{{ url_for('registration.today_registrations') }}">今日挂号</a></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center py-3">
+                                <h5 class="text-muted mb-0">检查管理</h5>
+                                <p class="text-primary mb-0"><a href="{{ url_for('examination.today_examinations') }}">今日检查</a></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center py-3">
+                                <h5 class="text-muted mb-0">患者列表</h5>
+                                <p class="text-primary mb-0"><a href="{{ url_for('patient.list_patients') }}">查看全部</a></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center py-3">
+                                <h5 class="text-muted mb-0">我的成果</h5>
+                                <p class="text-primary mb-0"><a href="{{ url_for('research.my_achievements') }}">查看成果</a></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

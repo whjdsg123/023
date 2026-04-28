@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}医院临床管理系统{% endblock %}</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --sidebar-width: 250px;
+            --header-height: 60px;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: linear-gradient(180deg, #1a3a5c 0%, #0d2137 100%);
+            color: white;
+            z-index: 1000;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-header h4 {
+            margin: 0;
+            font-weight: 600;
+        }
+        
+        .sidebar-menu {
+            padding: 0.5rem 0;
+        }
+        
+        .sidebar-menu .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 0.75rem 1.5rem;
+            border-left: 3px solid transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .sidebar-menu .nav-link:hover,
+        .sidebar-menu .nav-link.active {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+            border-left-color: #0d6efd;
+        }
+        
+        .sidebar-menu .nav-link i {
+            margin-right: 0.75rem;
+            width: 1.25rem;
+            text-align: center;
+        }
+        
+        .sidebar-menu .nav-submenu {
+            padding-left: 1.5rem;
+            background-color: rgba(0,0,0,0.2);
+        }
+        
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+        
+        .header {
+            height: var(--header-height);
+            background-color: white;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .notification-badge {
+            position: relative;
+        }
+        
+        .notification-badge .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 0.6rem;
+            padding: 0.25rem 0.4rem;
+        }
+        
+        .user-dropdown {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+        
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #0d6efd;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+        
+        .page-content {
+            padding: 1.5rem;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-radius: 0.5rem;
+        }
+        
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .stat-card.blue {
+            background: linear-gradient(135deg, #0d6efd 0%, #0056b3 100%);
+        }
+        
+        .stat-card.green {
+            background: linear-gradient(135deg, #20c997 0%, #198754 100%);
+        }
+        
+        .stat-card.orange {
+            background: linear-gradient(135deg, #fd7e14 0%, #dc3545 100%);
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.8;
+        }
+        
+        .table-responsive {
+            border-radius: 0.5rem;
+        }
+        
+        .table thead {
+            background-color: #f8f9fa;
+        }
+        
+        .table thead th {
+            border-bottom: 2px solid #dee2e6;
+            font-weight: 600;
+            color: #495057;
+            padding: 0.75rem 1rem;
+        }
+        
+        .table tbody td {
+            padding: 0.75rem 1rem;
+            vertical-align: middle;
+        }
+        
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .badge-status {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .badge-pending { background-color: #fff3cd; color: #856404; }
+        .badge-active { background-color: #d1ecf1; color: #0c5460; }
+        .badge-completed { background-color: #d4edda; color: #155724; }
+        .badge-cancelled { background-color: #f8d7da; color: #721c24; }
+        .badge-urgent { background-color: #fef3c7; color: #92400e; }
+        
+        .pagination {
+            margin: 0;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+            border-color: #86b7fe;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding-left: 2.5rem;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .dropdown-menu {
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-radius: 0.5rem;
+        }
+        
+        .alert {
+            border: none;
+            border-radius: 0.5rem;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #0d6efd;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #dee2e6;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.75rem;
+            top: 0.25rem;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            background-color: #0d6efd;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #0d6efd;
+        }
+        
+        .timeline-item.completed::before {
+            background-color: #198754;
+            box-shadow: 0 0 0 2px #198754;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h4><i class="bi bi-hospital"></i> 医院临床管理系统</h4>
+        </div>
+        
+        <nav class="sidebar-menu">
+            <a class="nav-link {% if request.endpoint == 'main.index' or request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                <i class="bi bi-speedometer2"></i> 首页
+            </a>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'patient' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#patientMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-person-heart"></i> 患者管理
+                </a>
+                <div class="nav-submenu collapse {% if 'patient' in request.endpoint %}show{% endif %}" id="patientMenu">
+                    <a class="nav-link" href="{{ url_for('patient.list_patients') }}">
+                        <i class="bi bi-list-ul"></i> 患者列表
+                    </a>
+                    <a class="nav-link" href="{{ url_for('patient.add_patient') }}">
+                        <i class="bi bi-person-plus"></i> 新增患者
+                    </a>
+                    <a class="nav-link" href="{{ url_for('patient.search_patients') }}">
+                        <i class="bi bi-search"></i> 搜索患者
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'registration' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#registrationMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-clipboard-check"></i> 挂号管理
+                </a>
+                <div class="nav-submenu collapse {% if 'registration' in request.endpoint %}show{% endif %}" id="registrationMenu">
+                    <a class="nav-link" href="{{ url_for('registration.today_registrations') }}">
+                        <i class="bi bi-calendar3"></i> 今日挂号
+                    </a>
+                    <a class="nav-link" href="{{ url_for('registration.add_registration') }}">
+                        <i class="bi bi-plus-circle"></i> 新增挂号
+                    </a>
+                    <a class="nav-link" href="{{ url_for('registration.list_registrations') }}">
+                        <i class="bi bi-list-ul"></i> 挂号列表
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'consultation' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#consultationMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-stethoscope"></i> 就诊管理
+                </a>
+                <div class="nav-submenu collapse {% if 'consultation' in request.endpoint %}show{% endif %}" id="consultationMenu">
+                    <a class="nav-link" href="{{ url_for('consultation.list_consultations') }}">
+                        <i class="bi bi-list-ul"></i> 就诊记录
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'examination' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#examinationMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-clipboard2-pulse"></i> 检查管理
+                </a>
+                <div class="nav-submenu collapse {% if 'examination' in request.endpoint %}show{% endif %}" id="examinationMenu">
+                    <a class="nav-link" href="{{ url_for('examination.today_examinations') }}">
+                        <i class="bi bi-calendar3"></i> 今日检查
+                    </a>
+                    <a class="nav-link" href="{{ url_for('examination.add_examination') }}">
+                        <i class="bi bi-plus-circle"></i> 申请检查
+                    </a>
+                    <a class="nav-link" href="{{ url_for('examination.list_examinations') }}">
+                        <i class="bi bi-list-ul"></i> 检查列表
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'discharge' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#dischargeMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-door-open"></i> 出院结算
+                </a>
+                <div class="nav-submenu collapse {% if 'discharge' in request.endpoint %}show{% endif %}" id="dischargeMenu">
+                    <a class="nav-link" href="{{ url_for('discharge.add_discharge') }}">
+                        <i class="bi bi-plus-circle"></i> 出院登记
+                    </a>
+                    <a class="nav-link" href="{{ url_for('discharge.list_discharges') }}">
+                        <i class="bi bi-list-ul"></i> 出院列表
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'insurance' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#insuranceMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-shield-check"></i> 医保管理
+                </a>
+                <div class="nav-submenu collapse {% if 'insurance' in request.endpoint %}show{% endif %}" id="insuranceMenu">
+                    <a class="nav-link" href="{{ url_for('insurance.add_budget') }}">
+                        <i class="bi bi-plus-circle"></i> 创建预算
+                    </a>
+                    <a class="nav-link" href="{{ url_for('insurance.list_budgets') }}">
+                        <i class="bi bi-list-ul"></i> 预算列表
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'equipment' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#equipmentMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-cpu"></i> 设备预约
+                </a>
+                <div class="nav-submenu collapse {% if 'equipment' in request.endpoint %}show{% endif %}" id="equipmentMenu">
+                    <a class="nav-link" href="{{ url_for('equipment.add_appointment') }}">
+                        <i class="bi bi-calendar-plus"></i> 预约设备
+                    </a>
+                    <a class="nav-link" href="{{ url_for('equipment.list_appointments') }}">
+                        <i class="bi bi-list-ul"></i> 预约列表
+                    </a>
+                    <a class="nav-link" href="{{ url_for('equipment.list_equipment') }}">
+                        <i class="bi bi-gear"></i> 设备管理
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'surgery' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#surgeryMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-scissors"></i> 手术排班
+                </a>
+                <div class="nav-submenu collapse {% if 'surgery' in request.endpoint %}show{% endif %}" id="surgeryMenu">
+                    <a class="nav-link" href="{{ url_for('surgery.add_schedule') }}">
+                        <i class="bi bi-calendar-plus"></i> 新增排班
+                    </a>
+                    <a class="nav-link" href="{{ url_for('surgery.list_schedules') }}">
+                        <i class="bi bi-list-ul"></i> 排班列表
+                    </a>
+                    <a class="nav-link" href="{{ url_for('surgery.calendar_view') }}">
+                        <i class="bi bi-calendar3"></i> 手术日历
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'research' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#researchMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-journal-medical"></i> 临床成果
+                </a>
+                <div class="nav-submenu collapse {% if 'research' in request.endpoint %}show{% endif %}" id="researchMenu">
+                    <a class="nav-link" href="{{ url_for('research.my_achievements') }}">
+                        <i class="bi bi-person-lines-fill"></i> 我的成果
+                    </a>
+                    <a class="nav-link" href="{{ url_for('research.add_achievement') }}">
+                        <i class="bi bi-plus-circle"></i> 提交成果
+                    </a>
+                    <a class="nav-link" href="{{ url_for('research.list_achievements') }}">
+                        <i class="bi bi-list-ul"></i> 成果列表
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a class="nav-link {% if 'notification' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#notificationMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-bell"></i> 消息通知
+                </a>
+                <div class="nav-submenu collapse {% if 'notification' in request.endpoint %}show{% endif %}" id="notificationMenu">
+                    <a class="nav-link" href="{{ url_for('notification.list_notifications') }}">
+                        <i class="bi bi-envelope"></i> 消息中心
+                    </a>
+                    <a class="nav-link" href="{{ url_for('notification.list_todos') }}">
+                        <i class="bi bi-check2-square"></i> 待办事项
+                    </a>
+                    <a class="nav-link" href="{{ url_for('notification.send_notification') }}">
+                        <i class="bi bi-send"></i> 发送消息
+                    </a>
+                </div>
+            </div>
+            
+            {% if current_user.has_role('管理员') %}
+            <div class="nav-item">
+                <a class="nav-link {% if 'admin' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#adminMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-gear-fill"></i> 系统管理
+                </a>
+                <div class="nav-submenu collapse {% if 'admin' in request.endpoint %}show{% endif %}" id="adminMenu">
+                    <a class="nav-link" href="{{ url_for('admin.index') }}">
+                        <i class="bi bi-speedometer2"></i> 管理首页
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.list_users') }}">
+                        <i class="bi bi-people"></i> 用户管理
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.list_departments') }}">
+                        <i class="bi bi-building"></i> 科室管理
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.list_medicines') }}">
+                        <i class="bi bi-capsule"></i> 药品管理
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.list_disease_categories') }}">
+                        <i class="bi bi-tag"></i> 病种分类
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.list_all_equipment') }}">
+                        <i class="bi bi-gear"></i> 设备管理
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.init_data') }}">
+                        <i class="bi bi-database"></i> 初始化数据
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <header class="header">
+            <div class="header-left">
+                <button class="btn btn-link d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar">
+                    <i class="bi bi-list" style="font-size: 1.5rem;"></i>
+                </button>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        {% block breadcrumb %}
+                        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                        <li class="breadcrumb-item active">{{ title }}</li>
+                        {% endblock %}
+                    </ol>
+                </nav>
+            </div>
+            
+            <div class="header-right">
+                <div class="notification-badge">
+                    <a class="btn btn-link position-relative" href="{{ url_for('notification.list_notifications') }}">
+                        <i class="bi bi-bell" style="font-size: 1.25rem;"></i>
+                        <span class="badge bg-danger rounded-pill" id="unread-badge" style="display: none;">0</span>
+                    </a>
+                </div>
+                
+                <div class="notification-badge">
+                    <a class="btn btn-link position-relative" href="{{ url_for('notification.list_todos') }}">
+                        <i class="bi bi-check2-square" style="font-size: 1.25rem;"></i>
+                        <span class="badge bg-warning rounded-pill" id="todo-badge" style="display: none;">0</span>
+                    </a>
+                </div>
+                
+                <div class="dropdown">
+                    <div class="user-dropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="user-avatar">
+                            {{ current_user.full_name[0] if current_user.full_name else 'U' }}
+                        </div>
+                        <div class="d-none d-md-block">
+                            <div class="fw-semibold">{{ current_user.full_name }}</div>
+                            <div class="text-muted small">{{ current_user.role.name if current_user.role else '用户' }}</div>
+                        </div>
+                        <i class="bi bi-chevron-down text-muted"></i>
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('main.profile') }}">
+                            <i class="bi bi-person me-2"></i> 个人信息
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                            <i class="bi bi-key me-2"></i> 修改密码
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                            <i class="bi bi-box-arrow-right me-2"></i> 退出登录
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+        
+        <main class="page-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    
+    {% else %}
+    
+    <div class="container d-flex align-items-center justify-content-center min-vh-100">
+        {% block auth_content %}{% endblock %}
+    </div>
+    
+    {% endif %}
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            {% if current_user.is_authenticated %}
+            $.get('{{ url_for("notification.get_unread_count") }}', function(data) {
+                if (data.unread_notifications > 0) {
+                    $('#unread-badge').text(data.unread_notifications).show();
+                }
+                if (data.pending_todos > 0) {
+                    $('#todo-badge').text(data.pending_todos).show();
+                }
+            });
+            {% endif %}
+            
+            $('[data-bs-toggle="tooltip"]').tooltip();
+            
+            $('form').on('submit', function() {
+                var submitBtn = $(this).find('button[type="submit"]');
+                submitBtn.prop('disabled', true);
+                submitBtn.html('<span class="loading-spinner me-2"></span>处理中...');
+            });
+        });
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            var date = new Date(dateStr);
+            return date.toLocaleDateString('zh-CN');
+        }
+        
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '-';
+            var date = new Date(dateStr);
+            return date.toLocaleString('zh-CN');
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

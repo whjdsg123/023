@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('patient.list_patients') }}">患者管理</a></li>
+<li class="breadcrumb-item active">搜索患者</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-search me-2"></i>患者搜索
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('patient.search_patients') }}">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label">搜索关键词</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" class="form-control" name="search" 
+                                       placeholder="输入患者姓名、病历号或身份证号" 
+                                       value="{{ request.form.search if request.form.search else '' }}" required autofocus>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100 btn-lg">
+                                <i class="bi bi-search me-1"></i>搜索
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-lightning me-2"></i>快捷操作
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <a href="{{ url_for('patient.add_patient') }}" class="text-decoration-none">
+                    <div class="card border-primary text-center p-4">
+                        <i class="bi bi-person-plus display-4 text-primary mb-2"></i>
+                        <h6 class="mb-0">新增患者</h6>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('patient.list_patients') }}" class="text-decoration-none">
+                    <div class="card border-success text-center p-4">
+                        <i class="bi bi-people display-4 text-success mb-2"></i>
+                        <h6 class="mb-0">患者列表</h6>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('registration.add_registration') }}" class="text-decoration-none">
+                    <div class="card border-info text-center p-4">
+                        <i class="bi bi-clipboard-check display-4 text-info mb-2"></i>
+                        <h6 class="mb-0">患者挂号</h6>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('registration.today_registrations') }}" class="text-decoration-none">
+                    <div class="card border-warning text-center p-4">
+                        <i class="bi bi-calendar3 display-4 text-warning mb-2"></i>
+                        <h6 class="mb-0">今日挂号</h6>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
