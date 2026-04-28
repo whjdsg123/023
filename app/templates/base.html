@@ -464,6 +464,23 @@
             </div>
             
             <div class="nav-item">
+                <a class="nav-link {% if 'surgery' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#surgeryMenu" role="button" aria-expanded="false">
+                    <i class="bi bi-scissors"></i> 手术排班
+                </a>
+                <div class="nav-submenu collapse {% if 'surgery' in request.endpoint %}show{% endif %}" id="surgeryMenu">
+                    <a class="nav-link" href="{{ url_for('surgery.add_schedule') }}">
+                        <i class="bi bi-calendar-plus"></i> 新增排班
+                    </a>
+                    <a class="nav-link" href="{{ url_for('surgery.list_schedules') }}">
+                        <i class="bi bi-list-ul"></i> 排班列表
+                    </a>
+                    <a class="nav-link" href="{{ url_for('surgery.calendar_view') }}">
+                        <i class="bi bi-calendar3"></i> 手术日历
+                    </a>
+                </div>
+            </div>
+            
+            <div class="nav-item">
                 <a class="nav-link {% if 'research' in request.endpoint %}active{% endif %}" data-bs-toggle="collapse" href="#researchMenu" role="button" aria-expanded="false">
                     <i class="bi bi-journal-medical"></i> 临床成果
                 </a>

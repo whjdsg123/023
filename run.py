@@ -6,6 +6,23 @@ from app.models import User, Role, Department, Medicine, Equipment, DiseaseCateg
 
 app = create_app(os.getenv('FLASK_CONFIG') or 'default')
 
+try:
+    from app.scheduler import init_scheduler, shutdown_scheduler
+    import atexit
+    
+    with app.app_context():
+        scheduler = init_scheduler(app)
+    
+    @app.teardown_appcontext
+    def shutdown_scheduler_on_exit(exception=None):
+        pass
+    
+    atexit.register(shutdown_scheduler)
+except ImportError:
+    app.logger.warning('APScheduler not installed. Scheduler disabled.')
+except Exception as e:
+    app.logger.warning(f'Failed to start scheduler: {e}')
+
 
 @app.shell_context_processor
 def make_shell_context():

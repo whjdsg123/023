@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('surgery.list_schedules') }}">手术排班</a></li>
+<li class="breadcrumb-item active">手术详情</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold">
+                    <i class="bi bi-scissors me-2"></i>手术排班详情
+                </span>
+                <div>
+                    {% if schedule.status == '待确认' %}
+                    <form method="POST" action="{{ url_for('surgery.confirm_schedule', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认该手术排班？')">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-lg me-1"></i>确认排班
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if schedule.status == '已确认' %}
+                    <form method="POST" action="{{ url_for('surgery.start_surgery', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认开始手术？')">
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            <i class="bi bi-play me-1"></i>开始手术
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if schedule.status == '进行中' %}
+                    <form method="POST" action="{{ url_for('surgery.complete_surgery', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认完成手术？')">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-circle me-1"></i>完成手术
+                        </button>
+                    </form>
+                    {% endif %}
+                    <a href="{{ url_for('surgery.list_schedules') }}" class="btn btn-sm btn-secondary">
+                        <i class="bi bi-list-ul me-1"></i>返回列表
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5 class="text-muted mb-3">基本信息</h5>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="text-muted" style="width: 120px;">排班号</td>
+                                <td><strong>{{ schedule.schedule_number }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">患者</td>
+                                <td>
+                                    {% if schedule.patient %}
+                                    <a href="{{ url_for('patient.view_patient', patient_id=schedule.patient.id) }}" class="text-decoration-none">
+                                        <strong>{{ schedule.patient.name }}</strong>
+                                    </a>
+                                    <small class="text-muted ms-2">({{ schedule.patient.medical_record_number }})</small>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手术名称</td>
+                                <td><strong>{{ schedule.surgery_name }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手术类型</td>
+                                <td>{{ schedule.surgery_type or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手术日期</td>
+                                <td><strong>{{ schedule.scheduled_date }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手术时间</td>
+                                <td>
+                                    <strong>{{ schedule.start_time.strftime('%H:%M') }}</strong>
+                                    {% if schedule.end_time %}
+                                    - {{ schedule.end_time.strftime('%H:%M') }}
+                                    {% endif %}
+                                    <span class="text-muted ms-2">(预计{{ schedule.estimated_duration_minutes }}分钟)</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">手术室</td>
+                                <td>{{ schedule.operating_room or '-' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="text-muted mb-3">状态与优先级</h5>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="text-muted" style="width: 120px;">状态</td>
+                                <td>
+                                    {% if schedule.status == '待确认' %}
+                                    <span class="badge bg-warning text-dark badge-status">待确认</span>
+                                    {% elif schedule.status == '已确认' %}
+                                    <span class="badge bg-info badge-status">已确认</span>
+                                    {% elif schedule.status == '进行中' %}
+                                    <span class="badge bg-primary badge-status">进行中</span>
+                                    {% elif schedule.status == '已完成' %}
+                                    <span class="badge bg-success badge-status">已完成</span>
+                                    {% elif schedule.status == '已取消' %}
+                                    <span class="badge bg-danger badge-status">已取消</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">患者等级</td>
+                                <td>
+                                    {% if schedule.patient_level == 'VIP' %}
+                                    <span class="badge bg-warning text-dark badge-status">VIP</span>
+                                    {% elif schedule.patient_level == '急诊' %}
+                                    <span class="badge bg-danger badge-status">急诊</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary badge-status">普通</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">紧急程度</td>
+                                <td>
+                                    {% if schedule.emergency_level == '急诊' %}
+                                    <span class="badge bg-danger badge-status">急诊</span>
+                                    {% elif schedule.emergency_level == '紧急' %}
+                                    <span class="badge bg-warning text-dark badge-status">紧急</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary badge-status">择期</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">麻醉方式</td>
+                                <td>{{ schedule.anesthesia_type or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">用血需求</td>
+                                <td>
+                                    {% if schedule.blood_type_required %}
+                                    {{ schedule.blood_type_required }} 型血 × {{ schedule.blood_units_required or 0 }} 单位
+                                    {% else %}
+                                    <span class="text-muted">无</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">创建时间</td>
+                                <td>{{ schedule.created_at.strftime('%Y-%m-%d %H:%M') if schedule.created_at else '-' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-12">
+                        <h5 class="text-muted mb-3">手术详情</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2">术前诊断</h6>
+                                        <p class="mb-0">{{ schedule.diagnosis or '暂无' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2">手术指征</h6>
+                                        <p class="mb-0">{{ schedule.indication or '暂无' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2">术前准备</h6>
+                                        <p class="mb-0">{{ schedule.pre_op_preparation or '暂无' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <h6 class="text-muted mb-2">特殊要求</h6>
+                                        <p class="mb-0">{{ schedule.special_requirements or '暂无' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if schedule.notes %}
+                <div class="mt-4">
+                    <h6 class="text-muted mb-2">备注</h6>
+                    <p class="mb-0">{{ schedule.notes }}</p>
+                </div>
+                {% endif %}
+                
+                {% if schedule.status == '已完成' %}
+                <div class="mt-4">
+                    <h5 class="text-muted mb-3">手术执行记录</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card bg-light border-0">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-2">实际开始时间</h6>
+                                    <p class="mb-0 fw-bold">{{ schedule.actual_start_time.strftime('%Y-%m-%d %H:%M') if schedule.actual_start_time else '-' }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light border-0">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-2">实际结束时间</h6>
+                                    <p class="mb-0 fw-bold">{{ schedule.actual_end_time.strftime('%Y-%m-%d %H:%M') if schedule.actual_end_time else '-' }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light border-0">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted mb-2">完成时间</h6>
+                                    <p class="mb-0 fw-bold">{{ schedule.completed_at.strftime('%Y-%m-%d %H:%M') if schedule.completed_at else '-' }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if schedule.status == '已取消' %}
+                <div class="mt-4">
+                    <div class="alert alert-danger">
+                        <h6 class="alert-heading"><i class="bi bi-x-circle me-2"></i>手术已取消</h6>
+                        <p class="mb-1"><strong>取消原因：</strong>{{ schedule.cancellation_reason or '无' }}</p>
+                        <p class="mb-0"><strong>取消时间：</strong>{{ schedule.cancelled_at.strftime('%Y-%m-%d %H:%M') if schedule.cancelled_at else '-' }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people me-2"></i>手术团队
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h6 class="text-muted mb-1">主刀医生</h6>
+                        {% if schedule.surgeon_id %}
+                        {% set surgeon = schedule.surgeon_id %}
+                        <p class="mb-0 fw-bold">{{ surgeon.full_name if surgeon else '-' }}</p>
+                        {% else %}
+                        <p class="mb-0 text-muted">未指定</p>
+                        {% endif %}
+                    </div>
+                    <div class="timeline-item">
+                        <h6 class="text-muted mb-1">麻醉医生</h6>
+                        {% if schedule.anesthesiologist_id %}
+                        {% set anesthesiologist = schedule.anesthesiologist_id %}
+                        <p class="mb-0 fw-bold">{{ anesthesiologist.full_name if anesthesiologist else '-' }}</p>
+                        {% else %}
+                        <p class="mb-0 text-muted">未指定</p>
+                        {% endif %}
+                    </div>
+                    <div class="timeline-item">
+                        <h6 class="text-muted mb-1">助手医生</h6>
+                        <p class="mb-0 text-muted">{{ schedule.assistant_surgeon_ids or '未指定' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i>操作记录
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item completed">
+                        <h6 class="text-muted mb-1">创建排班</h6>
+                        <p class="mb-0">{{ schedule.created_at.strftime('%Y-%m-%d %H:%M') if schedule.created_at else '-' }}</p>
+                    </div>
+                    {% if schedule.status != '待确认' %}
+                    <div class="timeline-item completed">
+                        <h6 class="text-muted mb-1">确认排班</h6>
+                        <p class="mb-0 text-muted">已确认</p>
+                    </div>
+                    {% endif %}
+                    {% if schedule.actual_start_time %}
+                    <div class="timeline-item completed">
+                        <h6 class="text-muted mb-1">开始手术</h6>
+                        <p class="mb-0">{{ schedule.actual_start_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    {% endif %}
+                    {% if schedule.status == '已完成' %}
+                    <div class="timeline-item completed">
+                        <h6 class="text-muted mb-1">手术完成</h6>
+                        <p class="mb-0">{{ schedule.completed_at.strftime('%Y-%m-%d %H:%M') if schedule.completed_at else '-' }}</p>
+                    </div>
+                    {% endif %}
+                    {% if schedule.status == '已取消' %}
+                    <div class="timeline-item">
+                        <h6 class="text-muted mb-1">已取消</h6>
+                        <p class="mb-0">{{ schedule.cancelled_at.strftime('%Y-%m-%d %H:%M') if schedule.cancelled_at else '-' }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('surgery.list_schedules') }}">手术排班</a></li>
+<li class="breadcrumb-item active">排班列表</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">手术排班列表</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('surgery.calendar_view') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-calendar3 me-1"></i>日历视图
+            </a>
+            <a href="{{ url_for('surgery.add_schedule') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>新增排班
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('surgery.list_schedules') }}" class="mb-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <select class="form-select" name="status" onchange="this.form.submit()">
+                        <option value="">全部状态</option>
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if current_status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="date" class="form-control" name="date" value="{{ current_date }}" onchange="this.form.submit()" placeholder="选择日期">
+                </div>
+                <div class="col-md-6 text-end">
+                    {% if current_date %}
+                    <a href="{{ url_for('surgery.list_schedules') }}" class="btn btn-outline-secondary btn-sm">清除筛选</a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+        
+        {% if schedules %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>排班号</th>
+                        <th>患者</th>
+                        <th>手术名称</th>
+                        <th>手术日期</th>
+                        <th>时间</th>
+                        <th>手术室</th>
+                        <th>患者等级</th>
+                        <th>紧急程度</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('surgery.view_schedule', schedule_id=schedule.id) }}" class="text-decoration-none fw-bold">
+                                {{ schedule.schedule_number }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if schedule.patient %}
+                            <div>{{ schedule.patient.name }}</div>
+                            <small class="text-muted">{{ schedule.patient.medical_record_number }}</small>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ schedule.surgery_name }}</td>
+                        <td>{{ schedule.scheduled_date }}</td>
+                        <td>
+                            {{ schedule.start_time.strftime('%H:%M') }} - 
+                            {% if schedule.end_time %}{{ schedule.end_time.strftime('%H:%M') }}{% else %}--:--{% endif %}
+                        </td>
+                        <td>{{ schedule.operating_room or '-' }}</td>
+                        <td>
+                            {% if schedule.patient_level == 'VIP' %}
+                            <span class="badge bg-warning text-dark">VIP</span>
+                            {% elif schedule.patient_level == '急诊' %}
+                            <span class="badge bg-danger">急诊</span>
+                            {% else %}
+                            <span class="badge bg-secondary">普通</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if schedule.emergency_level == '急诊' %}
+                            <span class="badge bg-danger">急诊</span>
+                            {% elif schedule.emergency_level == '紧急' %}
+                            <span class="badge bg-warning text-dark">紧急</span>
+                            {% else %}
+                            <span class="badge bg-secondary">择期</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if schedule.status == '待确认' %}
+                            <span class="badge bg-warning text-dark">待确认</span>
+                            {% elif schedule.status == '已确认' %}
+                            <span class="badge bg-info">已确认</span>
+                            {% elif schedule.status == '进行中' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif schedule.status == '已完成' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif schedule.status == '已取消' %}
+                            <span class="badge bg-danger">已取消</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ schedule.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('surgery.view_schedule', schedule_id=schedule.id) }}" class="btn btn-outline-info" title="查看">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if schedule.status == '待确认' %}
+                                <form method="POST" action="{{ url_for('surgery.confirm_schedule', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认该手术排班？')">
+                                    <button type="submit" class="btn btn-outline-success" title="确认">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if schedule.status == '已确认' %}
+                                <form method="POST" action="{{ url_for('surgery.start_surgery', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认开始手术？')">
+                                    <button type="submit" class="btn btn-outline-primary" title="开始">
+                                        <i class="bi bi-play"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if schedule.status == '进行中' %}
+                                <form method="POST" action="{{ url_for('surgery.complete_surgery', schedule_id=schedule.id) }}" class="d-inline" onsubmit="return confirm('确认完成手术？')">
+                                    <button type="submit" class="btn btn-outline-success" title="完成">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if schedule.status not in ['进行中', '已完成'] %}
+                                <button type="button" class="btn btn-outline-danger" title="取消" data-bs-toggle="modal" data-bs-target="#cancelModal{{ schedule.id }}">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="modal fade" id="cancelModal{{ schedule.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="POST" action="{{ url_for('surgery.cancel_schedule', schedule_id=schedule.id) }}">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">取消手术排班</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">取消原因</label>
+                                                    <textarea class="form-control" name="reason" rows="3" placeholder="请输入取消原因..." required></textarea>
+                                                </div>
+                                                <p class="text-danger small">确认要取消该手术排班吗？此操作将通知患者。</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                                <button type="submit" class="btn btn-danger">确认取消</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('surgery.list_schedules', page=pagination.prev_num, status=current_status, date=current_date) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('surgery.list_schedules', page=page_num, status=current_status, date=current_date) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('surgery.list_schedules', page=pagination.next_num, status=current_status, date=current_date) }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x display-4 text-muted mb-3"></i>
+            <p class="text-muted mb-0">暂无手术排班数据</p>
+            <a href="{{ url_for('surgery.add_schedule') }}" class="btn btn-primary mt-3">
+                <i class="bi bi-plus-lg me-1"></i>添加第一个手术排班
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

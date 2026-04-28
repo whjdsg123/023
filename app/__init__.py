@@ -57,6 +57,9 @@ def create_app(config_name='default'):
     from app.routes.admin import admin as admin_blueprint
     app.register_blueprint(admin_blueprint, url_prefix='/admin')
     
+    from app.routes.surgery import surgery as surgery_blueprint
+    app.register_blueprint(surgery_blueprint, url_prefix='/surgery')
+    
     return app
 
 from app import models

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('surgery.list_schedules') }}">手术排班</a></li>
+<li class="breadcrumb-item active">手术日历</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <a href="{{ url_for('surgery.calendar_view', date=prev_date) }}" class="btn btn-sm btn-outline-secondary me-2">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-calendar3 me-2"></i>{{ view_date.strftime('%Y年%m月%d日') }} 手术排班
+            </h5>
+            <a href="{{ url_for('surgery.calendar_view', date=next_date) }}" class="btn btn-sm btn-outline-secondary ms-2">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('surgery.calendar_view') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-calendar-check me-1"></i>今日
+            </a>
+            <a href="{{ url_for('surgery.list_schedules') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-list-ul me-1"></i>列表视图
+            </a>
+            <a href="{{ url_for('surgery.add_schedule') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>新增排班
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if schedules %}
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 100px;" class="text-center">时间</th>
+                        {% for room in operating_rooms %}
+                        <th class="text-center">{{ room }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for time_slot in time_slots %}
+                    <tr>
+                        <td class="text-center fw-bold align-middle">{{ time_slot }}</td>
+                        {% for room in operating_rooms %}
+                        {% set room_schedules = room_schedules[room] %}
+                        {% set found = false %}
+                        {% for schedule in room_schedules %}
+                        {% set start_hour = schedule.start_time.hour %}
+                        {% set current_hour = time_slot.split(':')[0] | int %}
+                        {% set current_time = time_slot %}
+                        {% if schedule.start_time.strftime('%H:%M') == current_time %}
+                        {% set found = true %}
+                        <td class="align-middle">
+                            <div class="card border-0 {% if schedule.emergency_level == '急诊' %}border-start border-danger border-4{% elif schedule.patient_level == 'VIP' %}border-start border-warning border-4{% else %}border-start border-primary border-4{% endif %} shadow-sm" style="background-color: {% if schedule.status == '已完成' %}#d4edda{% elif schedule.status == '进行中' %}#d1ecf1{% elif schedule.status == '已取消' %}#f8d7da{% else %}#ffffff{% endif %};">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title mb-1">
+                                        <a href="{{ url_for('surgery.view_schedule', schedule_id=schedule.id) }}" class="text-decoration-none">
+                                            {{ schedule.surgery_name }}
+                                        </a>
+                                    </h6>
+                                    <p class="card-text small mb-1">
+                                        <i class="bi bi-person me-1"></i>
+                                        {% if schedule.patient %}
+                                        {{ schedule.patient.name }}
+                                        {% else %}
+                                        患者
+                                        {% endif %}
+                                        {% if schedule.patient_level == 'VIP' %}
+                                        <span class="badge bg-warning text-dark ms-1">VIP</span>
+                                        {% elif schedule.patient_level == '急诊' %}
+                                        <span class="badge bg-danger ms-1">急诊</span>
+                                        {% endif %}
+                                    </p>
+                                    <p class="card-text small mb-0">
+                                        <i class="bi bi-clock me-1"></i>
+                                        {{ schedule.start_time.strftime('%H:%M') }} - 
+                                        {% if schedule.end_time %}{{ schedule.end_time.strftime('%H:%M') }}{% else %}--:--{% endif %}
+                                        <span class="badge {% if schedule.status == '待确认' %}bg-warning text-dark{% elif schedule.status == '已确认' %}bg-info{% elif schedule.status == '进行中' %}bg-primary{% elif schedule.status == '已完成' %}bg-success{% elif schedule.status == '已取消' %}bg-danger{% else %}bg-secondary{% endif %} ms-1">
+                                            {{ schedule.status }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </td>
+                        {% endif %}
+                        {% endfor %}
+                        {% if not found %}
+                        <td class="align-middle text-center text-muted">
+                            <small>
+                                <i class="bi bi-calendar-check"></i> 可用
+                            </small>
+                        </td>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4">
+            <h6 class="text-muted mb-2">图例说明</h6>
+            <div class="d-flex gap-4 flex-wrap">
+                <div class="d-flex align-items-center">
+                    <div class="border-start border-danger border-4 me-2" style="width: 4px; height: 24px; background-color: #fff;"></div>
+                    <span class="text-muted small">急诊/高优先级</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="border-start border-warning border-4 me-2" style="width: 4px; height: 24px; background-color: #fff;"></div>
+                    <span class="text-muted small">VIP患者</span>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="border-start border-primary border-4 me-2" style="width: 4px; height: 24px; background-color: #fff;"></div>
+                    <span class="text-muted small">普通患者</span>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar display-4 text-muted mb-3"></i>
+            <p class="text-muted mb-0">{{ view_date.strftime('%Y年%m月%d日') }} 暂无手术排班</p>
+            <a href="{{ url_for('surgery.add_schedule') }}" class="btn btn-primary mt-3">
+                <i class="bi bi-plus-lg me-1"></i>添加手术排班
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if schedules %}
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-list-ul me-2"></i>当日手术排班概览（按优先级排序）
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for schedule in schedules %}
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card h-100 {% if schedule.emergency_level == '急诊' %}border-danger{% elif schedule.patient_level == 'VIP' %}border-warning{% endif %}">
+                    <div class="card-header d-flex justify-content-between align-items-center {% if schedule.status == '已完成' %}bg-success text-white{% elif schedule.status == '进行中' %}bg-primary text-white{% elif schedule.status == '已取消' %}bg-danger text-white{% elif schedule.status == '待确认' %}bg-warning{% elif schedule.status == '已确认' %}bg-info text-white{% else %}bg-secondary{% endif %}">
+                        <div>
+                            <i class="bi bi-scissors me-1"></i>
+                            {{ schedule.start_time.strftime('%H:%M') }}
+                        </div>
+                        <span class="badge {% if schedule.status == '已完成' or schedule.status == '进行中' or schedule.status == '已取消' or schedule.status == '已确认' %}bg-light text-dark{% else %}bg-dark{% endif %}">
+                            {{ schedule.status }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">{{ schedule.surgery_name }}</h5>
+                        <p class="card-text small mb-1">
+                            <i class="bi bi-person me-1"></i>
+                            <strong>{{ schedule.patient.name if schedule.patient else '患者' }}</strong>
+                            {% if schedule.patient_level == 'VIP' %}
+                            <span class="badge bg-warning text-dark ms-1">VIP</span>
+                            {% elif schedule.patient_level == '急诊' %}
+                            <span class="badge bg-danger ms-1">急诊</span>
+                            {% endif %}
+                        </p>
+                        <p class="card-text small mb-1">
+                            <i class="bi bi-geo-alt me-1"></i>{{ schedule.operating_room or '-' }}
+                        </p>
+                        <p class="card-text small mb-0">
+                            <i class="bi bi-clock me-1"></i>
+                            预计 {{ schedule.estimated_duration_minutes }} 分钟
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{{ url_for('surgery.view_schedule', schedule_id=schedule.id) }}" class="btn btn-sm btn-outline-primary w-100">
+                            查看详情
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

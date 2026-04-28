@@ -702,6 +702,75 @@ class Notification(db.Model):
         return f'<Notification {self.title}>'
 
 
+class SurgerySchedule(db.Model):
+    __tablename__ = 'surgery_schedules'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_number = db.Column(db.String(32), unique=True, index=True, nullable=False)
+    patient_id = db.Column(db.Integer, db.ForeignKey('patients.id'), nullable=False)
+    surgery_name = db.Column(db.String(256), nullable=False)
+    surgery_type = db.Column(db.String(64))
+    department_id = db.Column(db.Integer, db.ForeignKey('departments.id'))
+    operating_room = db.Column(db.String(64))
+    surgeon_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    anesthesiologist_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    assistant_surgeon_ids = db.Column(db.Text)
+    scheduled_date = db.Column(db.Date, nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time)
+    estimated_duration_minutes = db.Column(db.Integer, default=60)
+    patient_level = db.Column(db.String(20), default='普通')
+    priority = db.Column(db.Integer, default=0)
+    emergency_level = db.Column(db.String(20), default='择期')
+    status = db.Column(db.String(20), default='待确认')
+    diagnosis = db.Column(db.Text)
+    indication = db.Column(db.Text)
+    pre_op_preparation = db.Column(db.Text)
+    special_requirements = db.Column(db.Text)
+    anesthesia_type = db.Column(db.String(64))
+    blood_type_required = db.Column(db.String(10))
+    blood_units_required = db.Column(db.Integer, default=0)
+    notes = db.Column(db.Text)
+    actual_start_time = db.Column(db.DateTime)
+    actual_end_time = db.Column(db.DateTime)
+    completed_at = db.Column(db.DateTime)
+    cancellation_reason = db.Column(db.Text)
+    cancelled_at = db.Column(db.DateTime)
+    cancelled_by = db.Column(db.Integer, db.ForeignKey('users.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    patient = db.relationship('Patient', backref='surgery_schedules')
+    
+    def __repr__(self):
+        return f'<SurgerySchedule {self.schedule_number}>'
+
+
+class ScheduledTask(db.Model):
+    __tablename__ = 'scheduled_tasks'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    task_code = db.Column(db.String(64), unique=True, index=True, nullable=False)
+    task_name = db.Column(db.String(128), nullable=False)
+    task_type = db.Column(db.String(32), nullable=False)
+    related_type = db.Column(db.String(32))
+    related_id = db.Column(db.Integer)
+    scheduled_time = db.Column(db.DateTime, nullable=False)
+    execute_after = db.Column(db.DateTime)
+    status = db.Column(db.String(20), default='待执行')
+    executed_at = db.Column(db.DateTime)
+    result = db.Column(db.Text)
+    error_message = db.Column(db.Text)
+    retry_count = db.Column(db.Integer, default=0)
+    max_retries = db.Column(db.Integer, default=3)
+    task_data = db.Column(db.Text)
+    recipient_ids = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def __repr__(self):
+        return f'<ScheduledTask {self.task_code}>'
+
+
 class Todo(db.Model):
     __tablename__ = 'todos'
     

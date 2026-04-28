@@ -3,9 +3,8 @@ from flask_login import login_required, current_user
 from app.research import research
 from app import db
 from app.models import ResearchAchievement, User, Department
-from app.utils import generate_research_id, generate_notification_id
+from app.utils import generate_research_id, generate_notification_id, calculate_advanced_plagiarism
 from datetime import datetime, date
-import hashlib
 
 
 @research.route('/')
@@ -63,13 +62,29 @@ def add_achievement():
         
         content = request.form.get('content', '')
         abstract = request.form.get('abstract', '')
+        title = request.form.get('title', '')
         
-        combined_text = abstract + ' ' + content
-        plagiarism_score = calculate_plagiarism(combined_text)
+        combined_text = title + ' ' + abstract + ' ' + content
+        
+        existing_achievements = ResearchAchievement.query.filter(
+            ResearchAchievement.id != None
+        ).all()
+        
+        existing_texts = []
+        for ach in existing_achievements:
+            ach_text = (ach.title or '') + ' ' + (ach.abstract or '') + ' ' + (ach.content or '')
+            if len(ach_text.strip()) >= 50:
+                existing_texts.append(ach_text)
+        
+        plagiarism_score = calculate_advanced_plagiarism(combined_text, existing_texts)
+        
+        high_plagiarism_warning = False
+        if plagiarism_score >= 30:
+            high_plagiarism_warning = True
         
         achievement = ResearchAchievement(
             achievement_number=achievement_number,
-            title=request.form.get('title'),
+            title=title,
             achievement_type=request.form.get('achievement_type', '学术论文'),
             author_id=current_user.id,
             co_authors=request.form.get('co_authors'),
@@ -89,8 +104,7 @@ def add_achievement():
         db.session.add(achievement)
         db.session.commit()
         
-        from app.models import Notification
-        from app.models import User, Role
+        from app.models import Notification, Role
         
         admin_edu_role = Role.query.filter_by(name='科教科').first()
         if admin_edu_role:
@@ -100,7 +114,7 @@ def add_achievement():
                     notification_number=generate_notification_id(),
                     notification_type='科研审核',
                     title=f'新临床成果待审核：{achievement.title}',
-                    content=f'医生 {current_user.full_name} 提交了新的临床成果，请及时审核。标题：{achievement.title}，查重率：{plagiarism_score:.1f}%',
+                    content=f'医生 {current_user.full_name} 提交了新的临床成果，请及时审核。标题：{achievement.title}，查重率：{plagiarism_score:.1f}%{"（高重复率，请重点审核）" if high_plagiarism_warning else ""}',
                     sender_id=current_user.id,
                     recipient_type='用户',
                     recipient_ids=str(admin_user.id),
@@ -108,13 +122,17 @@ def add_achievement():
                     status='待发送',
                     related_type='research',
                     related_id=achievement.id,
-                    priority=1
+                    priority=2 if high_plagiarism_warning else 1
                 )
                 db.session.add(notification)
         
         db.session.commit()
         
-        flash(f'临床成果已提交，编号：{achievement_number}，查重率：{plagiarism_score:.1f}%', 'success')
+        if high_plagiarism_warning:
+            flash(f'临床成果已提交，编号：{achievement_number}，查重率：{plagiarism_score:.1f}%（重复率较高，请注意）', 'warning')
+        else:
+            flash(f'临床成果已提交，编号：{achievement_number}，查重率：{plagiarism_score:.1f}%', 'success')
+        
         return redirect(url_for('research.view_achievement', achievement_id=achievement.id))
     
     departments = Department.query.filter_by(is_active=True).all()
@@ -148,13 +166,24 @@ def edit_achievement(achievement_id):
         if request.form.get('publication_date'):
             achievement.publication_date = datetime.strptime(request.form.get('publication_date'), '%Y-%m-%d').date()
         
-        combined_text = (request.form.get('abstract', '') or '') + ' ' + (request.form.get('content', '') or '')
-        achievement.plagiarism_score = calculate_plagiarism(combined_text)
+        combined_text = (achievement.title or '') + ' ' + (request.form.get('abstract', '') or '') + ' ' + (request.form.get('content', '') or '')
+        
+        existing_achievements = ResearchAchievement.query.filter(
+            ResearchAchievement.id != achievement.id
+        ).all()
+        
+        existing_texts = []
+        for ach in existing_achievements:
+            ach_text = (ach.title or '') + ' ' + (ach.abstract or '') + ' ' + (ach.content or '')
+            if len(ach_text.strip()) >= 50:
+                existing_texts.append(ach_text)
+        
+        achievement.plagiarism_score = calculate_advanced_plagiarism(combined_text, existing_texts)
         achievement.plagiarism_check_status = '已检查'
         
         db.session.commit()
         
-        flash('临床成果已更新', 'success')
+        flash(f'临床成果已更新，新查重率：{float(achievement.plagiarism_score):.1f}%', 'success')
         return redirect(url_for('research.view_achievement', achievement_id=achievement.id))
     
     departments = Department.query.filter_by(is_active=True).all()
@@ -238,47 +267,37 @@ def my_achievements():
                           pagination=pagination)
 
 
-def calculate_plagiarism(text):
-    if not text or len(text.strip()) < 10:
-        return 0.0
+@research.route('/check_plagiarism', methods=['POST'])
+@login_required
+def check_plagiarism_ajax():
+    content = request.form.get('content', '')
+    abstract = request.form.get('abstract', '')
+    title = request.form.get('title', '')
     
-    from collections import Counter
-    import re
+    combined_text = title + ' ' + abstract + ' ' + content
     
-    text = re.sub(r'[^\w\s]', '', text.lower())
-    words = text.split()
+    existing_achievements = ResearchAchievement.query.all()
     
-    if len(words) < 5:
-        return 0.0
+    existing_texts = []
+    for ach in existing_achievements:
+        ach_text = (ach.title or '') + ' ' + (ach.abstract or '') + ' ' + (ach.content or '')
+        if len(ach_text.strip()) >= 50:
+            existing_texts.append(ach_text)
     
-    word_freq = Counter(words)
-    common_words = ['的', '是', '在', '了', '和', '与', '或', '及', '这', '那', '有', '无', '为', '以', '于', 'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'need', 'dare', 'ought', 'used', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where', 'why', 'how', 'all', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 's', 't', 'just', 'don', 'now', 'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'this', 'that', 'these', 'those', 'am']
+    plagiarism_score = calculate_advanced_plagiarism(combined_text, existing_texts)
     
-    content_words = {word: count for word, count in word_freq.items() if word not in common_words and len(word) > 2}
+    level = '低'
+    level_class = 'success'
+    if plagiarism_score >= 30:
+        level = '高'
+        level_class = 'danger'
+    elif plagiarism_score >= 15:
+        level = '中'
+        level_class = 'warning'
     
-    if not content_words:
-        return 0.0
-    
-    total_content_words = sum(content_words.values())
-    
-    if total_content_words == 0:
-        return 0.0
-    
-    high_freq_words = {word: count for word, count in content_words.items() if count >= 3}
-    high_freq_ratio = sum(high_freq_words.values()) / total_content_words if total_content_words > 0 else 0
-    
-    avg_word_length = sum(len(word) * count for word, count in content_words.items()) / total_content_words if total_content_words > 0 else 0
-    
-    text_hash = hashlib.md5(text.encode()).hexdigest()
-    hash_factor = sum(int(c, 16) for c in text_hash[:8]) / 128.0
-    
-    base_score = (high_freq_ratio * 40) + (avg_word_length * 5) + (hash_factor * 20)
-    
-    if len(words) < 50:
-        base_score *= 0.5
-    elif len(words) < 100:
-        base_score *= 0.7
-    elif len(words) < 200:
-        base_score *= 0.9
-    
-    return min(max(base_score, 0.0), 100.0)
+    return {
+        'score': round(plagiarism_score, 2),
+        'level': level,
+        'level_class': level_class,
+        'message': f'查重率：{plagiarism_score:.1f}% ({level}重复)'
+    }

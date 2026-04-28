@@ -135,6 +135,14 @@ def add_appointment():
         equipment = Equipment.query.get(equipment_id)
         patient = Patient.query.get(patient_id)
         
+        patient_level_priority = {
+            'VIP': 3,
+            '急诊': 2,
+            '普通': 1
+        }
+        
+        new_patient_priority = patient_level_priority.get(patient.patient_level, 1) if patient else 1
+        
         existing_appointments = EquipmentAppointment.query.filter(
             EquipmentAppointment.equipment_id == equipment_id,
             EquipmentAppointment.appointment_date == appointment_date,
@@ -144,14 +152,73 @@ def add_appointment():
         ).all()
         
         if existing_appointments:
-            flash('该时间段设备已被预约', 'warning')
-            return redirect(url_for('equipment.add_appointment'))
-        
-        patient_level_priority = {
-            'VIP': 3,
-            '急诊': 2,
-            '普通': 1
-        }
+            can_override = False
+            override_appointments = []
+            
+            for existing in existing_appointments:
+                existing_priority = existing.priority
+                if new_patient_priority > existing_priority:
+                    can_override = True
+                    override_appointments.append(existing)
+            
+            if can_override:
+                for existing in override_appointments:
+                    alternative_slots = find_alternative_slots(
+                        equipment_id=equipment_id,
+                        appointment_date=appointment_date,
+                        preferred_time=existing.start_time,
+                        duration_minutes=int(existing.duration_minutes or 30),
+                        exclude_ids=[existing.id]
+                    )
+                    
+                    if alternative_slots:
+                        new_slot = alternative_slots[0]
+                        existing.start_time = new_slot['start_time']
+                        existing.end_time = new_slot['end_time']
+                        
+                        from app.models import Notification
+                        notification = Notification(
+                            notification_number=generate_notification_id(),
+                            notification_type='设备预约调整',
+                            title=f'设备预约时间已调整：{equipment.equipment_name}',
+                            content=f'由于高优先级患者预约，您的{equipment.equipment_name}预约时间已从{start_time_str}调整为{new_slot["start_time"].strftime("%H:%M")}。给您带来的不便，敬请谅解。',
+                            patient_id=existing.patient_id,
+                            recipient_type='患者',
+                            send_via_app=True,
+                            send_via_sms=True,
+                            status='待发送',
+                            related_type='equipment_appointment',
+                            related_id=existing.id,
+                            priority=2
+                        )
+                        db.session.add(notification)
+                        
+                        flash(f'已自动调整低优先级患者预约时间，为高优先级患者预留时段', 'info')
+                    else:
+                        existing.status = '已取消'
+                        existing.cancellation_reason = '高优先级患者预约占用'
+                        existing.cancelled_at = datetime.utcnow()
+                        
+                        notification = Notification(
+                            notification_number=generate_notification_id(),
+                            notification_type='设备预约取消',
+                            title=f'设备预约已取消：{equipment.equipment_name}',
+                            content=f'由于高优先级患者紧急预约，您的{equipment.equipment_name}预约已被取消。请重新预约其他时段。',
+                            patient_id=existing.patient_id,
+                            recipient_type='患者',
+                            send_via_app=True,
+                            send_via_sms=True,
+                            status='待发送',
+                            related_type='equipment_appointment',
+                            related_id=existing.id,
+                            priority=2
+                        )
+                        db.session.add(notification)
+                        
+                        flash(f'已取消低优先级患者预约，为{patient.patient_level}患者预留时段', 'warning')
+            else:
+                flash(f'该时间段设备已被预约，且预约患者等级不低于您的等级（{patient.patient_level}）', 'warning')
+                return redirect(url_for('equipment.add_appointment'))
         
         appointment_number = generate_equipment_appointment_id()
         
@@ -165,10 +232,10 @@ def add_appointment():
             end_time=end_time,
             duration_minutes=duration_minutes,
             patient_level=patient.patient_level if patient else '普通',
-            priority=patient_level_priority.get(patient.patient_level, 1) if patient else 1,
+            priority=new_patient_priority,
             status='已预约',
             clinical_indication=request.form.get('clinical_indication'),
-            is_urgent=request.form.get('is_urgent') == 'on',
+            is_urgent=request.form.get('is_urgent') == 'on' or patient.patient_level == '急诊',
             qr_code=f'EA-{appointment_number}'
         )
         
@@ -181,7 +248,7 @@ def add_appointment():
             notification_number=generate_notification_id(),
             notification_type='设备预约',
             title=f'设备预约成功：{equipment.equipment_name}',
-            content=f'您已成功预约 {equipment.equipment_name}，预约时间：{appointment_date} {start_time_str}，时长：{duration_minutes}分钟。请在检查前15分钟到达。',
+            content=f'您已成功预约 {equipment.equipment_name}（{patient.patient_level}优先），预约时间：{appointment_date} {start_time_str}，时长：{duration_minutes}分钟。请在检查前15分钟到达。',
             patient_id=patient_id,
             recipient_type='患者',
             send_via_app=True,
@@ -192,7 +259,8 @@ def add_appointment():
         db.session.add(notification)
         db.session.commit()
         
-        flash(f'设备预约成功，预约号：{appointment_number}', 'success')
+        priority_msg = f"（{patient.patient_level}优先）" if patient.patient_level != '普通' else ""
+        flash(f'设备预约成功{priority_msg}，预约号：{appointment_number}', 'success')
         return redirect(url_for('equipment.view_appointment', appointment_id=appointment.id))
     
     patients = Patient.query.filter_by(is_active=True).all()
@@ -204,6 +272,47 @@ def add_appointment():
                           patients=patients,
                           equipment_list=equipment_list,
                           examination_types=examination_types)
+
+
+def find_alternative_slots(equipment_id, appointment_date, preferred_time, duration_minutes, exclude_ids=None):
+    exclude_ids = exclude_ids or []
+    
+    work_start = time(8, 0)
+    work_end = time(18, 0)
+    
+    preferred_datetime = datetime.combine(appointment_date, preferred_time)
+    
+    alternative_slots = []
+    
+    for offset_minutes in range(30, 240, 30):
+        for direction in [1, -1]:
+            slot_start_datetime = preferred_datetime + timedelta(minutes=offset_minutes * direction)
+            slot_start_time = slot_start_datetime.time()
+            
+            if work_start <= slot_start_time <= work_end:
+                slot_end_datetime = slot_start_datetime + timedelta(minutes=duration_minutes)
+                slot_end_time = slot_end_datetime.time()
+                
+                existing_conflict = EquipmentAppointment.query.filter(
+                    EquipmentAppointment.equipment_id == equipment_id,
+                    EquipmentAppointment.appointment_date == appointment_date,
+                    EquipmentAppointment.status.in_(['已预约', '进行中']),
+                    EquipmentAppointment.id.notin_(exclude_ids),
+                    EquipmentAppointment.start_time < slot_end_time,
+                    EquipmentAppointment.end_time > slot_start_time
+                ).first()
+                
+                if not existing_conflict:
+                    alternative_slots.append({
+                        'start_time': slot_start_time,
+                        'end_time': slot_end_time,
+                        'offset_minutes': offset_minutes * direction
+                    })
+                    
+                    if len(alternative_slots) >= 3:
+                        return alternative_slots
+    
+    return sorted(alternative_slots, key=lambda x: abs(x['offset_minutes']))
 
 
 @equipment.route('/appointment/<int:appointment_id>/checkin', methods=['POST'])
