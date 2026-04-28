@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('patient.list_patients') }}">患者管理</a></li>
+<li class="breadcrumb-item active">编辑患者</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-pencil me-2"></i>编辑患者信息
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('patient.edit_patient', patient_id=patient.id) }}">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">病历号</label>
+                    <input type="text" class="form-control bg-light" value="{{ patient.medical_record_number }}" readonly>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="name" name="name" value="{{ patient.name }}" required>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="gender" class="form-label">性别 <span class="text-danger">*</span></label>
+                    <select class="form-select" id="gender" name="gender" required>
+                        <option value="男" {% if patient.gender == '男' %}selected{% endif %}>男</option>
+                        <option value="女" {% if patient.gender == '女' %}selected{% endif %}>女</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="birth_date" class="form-label">出生日期 <span class="text-danger">*</span></label>
+                    <input type="date" class="form-control" id="birth_date" name="birth_date" 
+                           value="{{ patient.birth_date.strftime('%Y-%m-%d') if patient.birth_date else '' }}" required>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="phone" class="form-label">联系电话</label>
+                    <input type="tel" class="form-control" id="phone" name="phone" value="{{ patient.phone or '' }}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="email" class="form-label">电子邮箱</label>
+                    <input type="email" class="form-control" id="email" name="email" value="{{ patient.email or '' }}">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="address" class="form-label">联系地址</label>
+                <input type="text" class="form-control" id="address" name="address" value="{{ patient.address or '' }}">
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="emergency_contact" class="form-label">紧急联系人</label>
+                    <input type="text" class="form-control" id="emergency_contact" name="emergency_contact" 
+                           value="{{ patient.emergency_contact or '' }}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="emergency_phone" class="form-label">紧急联系电话</label>
+                    <input type="tel" class="form-control" id="emergency_phone" name="emergency_phone" 
+                           value="{{ patient.emergency_phone or '' }}">
+                </div>
+            </div>
+            
+            <hr class="my-4">
+            <h6 class="text-muted mb-3">医保信息</h6>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="insurance_type" class="form-label">医保类型</label>
+                    <select class="form-select" id="insurance_type" name="insurance_type">
+                        <option value="">无医保</option>
+                        <option value="城镇职工医保" {% if patient.insurance_type == '城镇职工医保' %}selected{% endif %}>城镇职工医保</option>
+                        <option value="城乡居民医保" {% if patient.insurance_type == '城乡居民医保' %}selected{% endif %}>城乡居民医保</option>
+                        <option value="新农合" {% if patient.insurance_type == '新农合' %}selected{% endif %}>新农合</option>
+                        <option value="商业保险" {% if patient.insurance_type == '商业保险' %}selected{% endif %}>商业保险</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="insurance_number" class="form-label">医保卡号</label>
+                    <input type="text" class="form-control" id="insurance_number" name="insurance_number" 
+                           value="{{ patient.insurance_number or '' }}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="patient_level" class="form-label">患者等级</label>
+                    <select class="form-select" id="patient_level" name="patient_level">
+                        <option value="普通" {% if patient.patient_level == '普通' %}selected{% endif %}>普通</option>
+                        <option value="VIP" {% if patient.patient_level == 'VIP' %}selected{% endif %}>VIP</option>
+                        <option value="急诊" {% if patient.patient_level == '急诊' %}selected{% endif %}>急诊</option>
+                    </select>
+                </div>
+            </div>
+            
+            <hr class="my-4">
+            <h6 class="text-muted mb-3">健康信息</h6>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="blood_type" class="form-label">血型</label>
+                    <select class="form-select" id="blood_type" name="blood_type">
+                        <option value="">未知</option>
+                        <option value="A型" {% if patient.blood_type == 'A型' %}selected{% endif %}>A型</option>
+                        <option value="B型" {% if patient.blood_type == 'B型' %}selected{% endif %}>B型</option>
+                        <option value="AB型" {% if patient.blood_type == 'AB型' %}selected{% endif %}>AB型</option>
+                        <option value="O型" {% if patient.blood_type == 'O型' %}selected{% endif %}>O型</option>
+                    </select>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label for="allergies" class="form-label">过敏史</label>
+                    <input type="text" class="form-control" id="allergies" name="allergies" 
+                           value="{{ patient.allergies or '' }}" placeholder="如有药物或食物过敏请注明">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="medical_history" class="form-label">既往病史</label>
+                <textarea class="form-control" id="medical_history" name="medical_history" rows="3">{{ patient.medical_history or '' }}</textarea>
+            </div>
+            
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ url_for('patient.view_patient', patient_id=patient.id) }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>返回
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>保存修改
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

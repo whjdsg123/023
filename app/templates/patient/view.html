@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('patient.list_patients') }}">患者管理</a></li>
+<li class="breadcrumb-item active">患者详情</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-heart me-2"></i>患者基本信息
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="user-avatar mx-auto" style="width: 80px; height: 80px; font-size: 2rem;">
+                        {{ patient.name[0] }}
+                    </div>
+                    <h4 class="mt-3 mb-1">{{ patient.name }}</h4>
+                    <p class="text-muted mb-0">
+                        {{ patient.gender }} | {{ patient.calculate_age() }}岁
+                        {% if patient.patient_level != '普通' %}
+                        <span class="badge bg-{{ 'warning' if patient.patient_level == 'VIP' else 'danger' }} ms-2">
+                            {{ patient.patient_level }}
+                        </span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">病历号</span>
+                        <span class="fw-bold">{{ patient.medical_record_number }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">身份证号</span>
+                        <span>{{ patient.id_card_number or '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">出生日期</span>
+                        <span>{{ patient.birth_date.strftime('%Y-%m-%d') if patient.birth_date else '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">联系电话</span>
+                        <span>{{ patient.phone or '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">电子邮箱</span>
+                        <span>{{ patient.email or '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">联系地址</span>
+                        <span>{{ patient.address or '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">紧急联系人</span>
+                        <span>{{ patient.emergency_contact or '-' }} {{ patient.emergency_phone or '' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">血型</span>
+                        <span>{{ patient.blood_type or '-' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-shield-check me-2"></i>医保信息
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">医保类型</span>
+                        <span>{{ patient.insurance_type or '-' }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">医保号</span>
+                        <span>{{ patient.insurance_number or '-' }}</span>
+                    </div>
+                </div>
+                
+                {% if patient.insurance_budgets.count() > 0 %}
+                <div class="mt-3">
+                    <h6 class="text-muted mb-2">医保预算</h6>
+                    {% for budget in patient.insurance_budgets %}
+                    <div class="card border-{{ 'success' if budget.status == '正常' else 'warning' }} mb-2">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between">
+                                <small class="text-muted">{{ budget.disease_category.category_name if budget.disease_category else '其他' }}</small>
+                                <span class="badge bg-{{ 'success' if budget.status == '正常' else 'warning' }}">{{ budget.status }}</span>
+                            </div>
+                            <div class="mt-1">
+                                <div class="d-flex justify-content-between small">
+                                    <span>总额度: ¥{{ '%.2f'|format(budget.total_budget) }}</span>
+                                    <span class="text-{{ 'danger' if budget.remaining_amount < 0 else 'success' }}">
+                                        剩余: ¥{{ '%.2f'|format(budget.remaining_amount) }}
+                                    </span>
+                                </div>
+                                <div class="progress mt-1" style="height: 5px;">
+                                    {% set used = budget.total_budget - budget.remaining_amount %}
+                                    {% set percent = (used / budget.total_budget * 100) if budget.total_budget > 0 else 0 %}
+                                    <div class="progress-bar {{ 'bg-danger' if percent > 90 else 'bg-warning' if percent > 70 else 'bg-success' }}" 
+                                         style="width: {{ percent }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle me-2"></i>健康信息
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item px-0">
+                        <small class="text-muted d-block">过敏史</small>
+                        <span>{{ patient.allergies or '无' }}</span>
+                    </div>
+                    <div class="list-group-item px-0">
+                        <small class="text-muted d-block">既往病史</small>
+                        <span>{{ patient.medical_history or '无' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>快捷操作</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-auto">
+                        <a href="{{ url_for('registration.add_registration') }}?patient_id={{ patient.id }}" class="btn btn-primary">
+                            <i class="bi bi-clipboard-check me-1"></i>挂号
+                        </a>
+                    </div>
+                    <div class="col-auto">
+                        <a href="{{ url_for('examination.add_examination') }}?patient_id={{ patient.id }}" class="btn btn-info">
+                            <i class="bi bi-clipboard2-pulse me-1"></i>申请检查
+                        </a>
+                    </div>
+                    <div class="col-auto">
+                        <a href="{{ url_for('equipment.add_appointment') }}?patient_id={{ patient.id }}" class="btn btn-warning">
+                            <i class="bi bi-calendar-plus me-1"></i>设备预约
+                        </a>
+                    </div>
+                    <div class="col-auto">
+                        <a href="{{ url_for('patient.edit_patient', patient_id=patient.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-pencil me-1"></i>编辑信息
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="patientTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="registrations-tab" data-bs-toggle="tab" data-bs-target="#registrations" type="button" role="tab">
+                            挂号记录 <span class="badge bg-primary">{{ registrations|length }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="consultations-tab" data-bs-toggle="tab" data-bs-target="#consultations" type="button" role="tab">
+                            就诊记录 <span class="badge bg-primary">{{ consultations|length }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="medical-records-tab" data-bs-toggle="tab" data-bs-target="#medical-records" type="button" role="tab">
+                            病历档案 <span class="badge bg-primary">{{ medical_records|length }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="patientTabsContent">
+                    <div class="tab-pane fade show active" id="registrations" role="tabpanel">
+                        {% if registrations %}
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>挂号单号</th>
+                                        <th>科室</th>
+                                        <th>医生</th>
+                                        <th>挂号类型</th>
+                                        <th>状态</th>
+                                        <th>挂号时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for reg in registrations %}
+                                    <tr>
+                                        <td>{{ reg.registration_number }}</td>
+                                        <td>{{ reg.department.name if reg.department else '-' }}</td>
+                                        <td>{{ reg.doctor.full_name if reg.doctor else '-' }}</td>
+                                        <td>{{ reg.registration_type }}</td>
+                                        <td>
+                                            <span class="badge badge-status {% if reg.status == '待诊' %}badge-pending{% elif reg.status == '就诊中' %}badge-active{% elif reg.status == '已完成' %}badge-completed{% else %}badge-cancelled{% endif %}">
+                                                {{ reg.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ reg.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                        <td>
+                                            <a href="{{ url_for('registration.view_registration', registration_id=reg.id) }}" class="btn btn-sm btn-outline-info">
+                                                查看
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <p class="mb-0">暂无挂号记录</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="tab-pane fade" id="consultations" role="tabpanel">
+                        {% if consultations %}
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>就诊单号</th>
+                                        <th>医生</th>
+                                        <th>诊断</th>
+                                        <th>状态</th>
+                                        <th>开始时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for con in consultations %}
+                                    <tr>
+                                        <td>{{ con.consultation_number }}</td>
+                                        <td>{{ con.doctor.full_name if con.doctor else '-' }}</td>
+                                        <td>{{ con.diagnosis or '-'|truncate(30) }}</td>
+                                        <td>
+                                            <span class="badge badge-status {% if con.status == '进行中' %}badge-active{% elif con.status == '已完成' %}badge-completed{% else %}badge-cancelled{% endif %}">
+                                                {{ con.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ con.start_time.strftime('%Y-%m-%d %H:%M') if con.start_time else '-' }}</td>
+                                        <td>
+                                            <a href="{{ url_for('consultation.view_consultation', consultation_id=con.id) }}" class="btn btn-sm btn-outline-info">
+                                                查看
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <p class="mb-0">暂无就诊记录</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="tab-pane fade" id="medical-records" role="tabpanel">
+                        {% if medical_records %}
+                        <div class="timeline">
+                            {% for record in medical_records %}
+                            <div class="timeline-item {% if record.is_archived %}completed{% endif %}">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <h6 class="mb-0">{{ record.record_type }}</h6>
+                                    <small class="text-muted">{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                <p class="mb-1 text-muted small">{{ record.summary or '无摘要' }}</p>
+                                {% if record.is_archived %}
+                                <span class="badge bg-success">已归档</span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <p class="mb-0">暂无病历档案</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

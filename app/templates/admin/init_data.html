@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">管理后台</a></li>
+<li class="breadcrumb-item active">初始化数据</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-exclamation-triangle me-2"></i>数据初始化
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>注意</h5>
+                    <p class="mb-0">此操作将初始化系统基础数据，包括：</p>
+                    <ul class="mb-0 mt-2">
+                        <li>用户角色（管理员、医生、护士、药师、财务、科教科、普通用户）</li>
+                        <li>科室信息（内科、外科、儿科、妇产科等）</li>
+                        <li>药品信息（示例药品）</li>
+                        <li>检查设备信息（CT、MRI、X光等）</li>
+                        <li>病种分类（医保预算用）</li>
+                        <li>默认管理员账号：admin / admin123</li>
+                    </ul>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-people me-2"></i>将创建以下角色</h6>
+                                <ul class="list-unstyled mb-0 text-muted small">
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>管理员 - 系统最高权限</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>医生 - 问诊、开处方</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>护士 - 护理操作</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>药师 - 处方审核</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>财务 - 结算操作</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>科教科 - 科研审核</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6><i class="bi bi-building me-2"></i>将创建以下科室</h6>
+                                <ul class="list-unstyled mb-0 text-muted small">
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>内科、外科、儿科、妇产科</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>眼科、耳鼻喉科、放射科</li>
+                                    <li><i class="bi bi-check-circle text-success me-2"></i>检验科、药剂科、行政科</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="POST" action="{{ url_for('admin.init_data') }}">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="confirm" name="confirm" required>
+                        <label class="form-check-label" for="confirm">
+                            我确认要执行数据初始化操作
+                        </label>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('admin.index') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>返回
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-database me-1"></i>执行初始化
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

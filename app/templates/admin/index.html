@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+<li class="breadcrumb-item active">管理后台</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <div class="display-4 text-primary mb-2">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h3>{{ user_count }}</h3>
+                <p class="text-muted mb-0">系统用户</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <div class="display-4 text-success mb-2">
+                    <i class="bi bi-person-heart"></i>
+                </div>
+                <h3>{{ patient_count }}</h3>
+                <p class="text-muted mb-0">活跃患者</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <div class="display-4 text-warning mb-2">
+                    <i class="bi bi-building"></i>
+                </div>
+                <h3>{{ department_count }}</h3>
+                <p class="text-muted mb-0">科室数量</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <div class="display-4 text-info mb-2">
+                    <i class="bi bi-cpu"></i>
+                </div>
+                <h3>6</h3>
+                <p class="text-muted mb-0">检查设备</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-gear-fill me-2"></i>管理功能
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.list_users') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-people display-5 text-primary mb-2"></i>
+                            <h6 class="mb-0">用户管理</h6>
+                            <p class="text-muted small mb-0">创建、编辑、禁用用户</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.list_departments') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-building display-5 text-success mb-2"></i>
+                            <h6 class="mb-0">科室管理</h6>
+                            <p class="text-muted small mb-0">管理科室信息</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.list_medicines') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-capsule display-5 text-warning mb-2"></i>
+                            <h6 class="mb-0">药品管理</h6>
+                            <p class="text-muted small mb-0">管理药品目录</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.list_disease_categories') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-tag display-5 text-info mb-2"></i>
+                            <h6 class="mb-0">病种分类</h6>
+                            <p class="text-muted small mb-0">医保预算病种管理</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.list_all_equipment') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-gear display-5 text-secondary mb-2"></i>
+                            <h6 class="mb-0">设备管理</h6>
+                            <p class="text-muted small mb-0">检查设备信息维护</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ url_for('admin.init_data') }}" class="text-decoration-none">
+                    <div class="card border-0 bg-light h-100">
+                        <div class="card-body text-center">
+                            <i class="bi bi-database display-5 text-danger mb-2"></i>
+                            <h6 class="mb-0">初始化数据</h6>
+                            <p class="text-muted small mb-0">初始化系统基础数据</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-info-circle me-2"></i>系统信息
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-sm">
+                    <tr>
+                        <td class="text-muted">系统版本</td>
+                        <td>1.0.0</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">开发框架</td>
+                        <td>Flask 3.0 + SQLAlchemy</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">前端框架</td>
+                        <td>Bootstrap 5.3</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm">
+                    <tr>
+                        <td class="text-muted">当前用户</td>
+                        <td>{{ current_user.full_name }} ({{ current_user.username }})</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">用户角色</td>
+                        <td>{{ current_user.role.name if current_user.role else '未分配' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">登录时间</td>
+                        <td>{{ current_user.last_login.strftime('%Y-%m-%d %H:%M') if current_user.last_login else '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
